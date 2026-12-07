@@ -150,6 +150,22 @@ select.auto{width:auto;cursor:pointer}
 .ar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.ar .n{font:700 1.05rem 'JetBrains Mono',monospace;margin:0 4px}
 .ca{display:flex;gap:6px;margin-top:auto;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ca .btn{flex:1;padding:6px 8px;font-size:.75rem}
 .row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:11px 15px;margin-bottom:8px}.row b{flex:1}.row span{color:var(--mut);font-size:.82rem}
+/* Simulador de precios */
+.sim-note{font-size:.8rem;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:9px 13px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sim-tbl-wrap{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto}
+.sim-tbl{width:100%;border-collapse:collapse;font-size:.84rem}
+.sim-tbl th,.sim-tbl td{padding:10px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+.sim-tbl th{border-top:none;background:var(--bg2);color:var(--mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.sim-tbl td.num,.sim-tbl th.num{text-align:right;font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.sim-tbl tr.custom{background:color-mix(in srgb,var(--gold) 7%,transparent)}
+.sim-pct-wrap{display:inline-flex;align-items:center;gap:4px}
+.sim-pct{width:76px!important;padding:6px 8px!important;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.84rem}
+.sim-pct.custom{border-color:var(--gold);color:var(--gold)}
+.sim-diff{font:700 .8rem 'JetBrains Mono',monospace;padding:3px 8px;border-radius:99px;display:inline-block}
+.sim-diff.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.sim-diff.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.sim-diff.eq{color:var(--gold);background:var(--glow)}
+.sim-sub{display:block;font-size:.71rem;color:var(--mut);font-family:'JetBrains Mono',monospace;margin-top:2px}
 /* Reports */
 .rep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px}
 .rep-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -221,6 +237,7 @@ select.auto{width:auto;cursor:pointer}
       <button class="tab" data-a="tab" data-t="caja">Ventas y Caja</button>
       <button class="tab adm-only hidden" data-a="tab" data-t="inv">Inventario</button>
       <button class="tab adm-only hidden" data-a="tab" data-t="trf">Transferencias</button>
+      <button class="tab adm-only hidden" data-a="tab" data-t="sim">Simulador</button>
       <button class="tab adm-only hidden" data-a="tab" data-t="rep">Reportes</button>
       <button class="tab adm-only hidden" data-a="tab" data-t="cat">Categorías</button>
     </nav>
@@ -369,6 +386,47 @@ select.auto{width:auto;cursor:pointer}
         <button class="btn gh sm" data-a="reloadTrf">Actualizar</button>
       </div>
       <div id="trf-list" class="vlist"></div>
+    </section>
+
+    <!-- TAB: SIMULADOR DE PRECIOS (SOLO ADMIN) -->
+    <section id="t-sim" class="hidden">
+      <div class="sim-note">
+        <span><b>Modo simulación:</b> juega con el % de ganancia sobre el costo para compararlo contra tu precio real de venta. <b>No modifica tu catálogo.</b></span>
+        <label class="sw2" style="font-size:.8rem"><input id="sim-rnd" type="checkbox"> Redondear simulado a $5.000</label>
+      </div>
+      <div id="sim-stats" class="stats"></div>
+      <div class="bar">
+        <div class="sw"><span class="sico"></span><input id="sim-q" type="search" placeholder="Buscar producto o referencia..."></div>
+        <select id="sim-cat" class="auto"></select>
+        <div style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px 10px">
+          <span style="font-size:.76rem;font-weight:700;color:var(--mut);white-space:nowrap">% Global:</span>
+          <input id="sim-glob" type="number" min="0" step="5" value="100" style="width:72px;padding:5px 7px;text-align:center;font-family:'JetBrains Mono',monospace;font-weight:700">
+          <span style="font-size:.8rem;color:var(--mut)">%</span>
+        </div>
+        <div class="tg" id="sim-presets">
+          <button type="button" class="chip" data-a="simPreset" data-p="50">50%</button>
+          <button type="button" class="chip" data-a="simPreset" data-p="80">80%</button>
+          <button type="button" class="chip on" data-a="simPreset" data-p="100">100%</button>
+          <button type="button" class="chip" data-a="simPreset" data-p="120">120%</button>
+          <button type="button" class="chip" data-a="simPreset" data-p="150">150%</button>
+        </div>
+        <button type="button" class="btn gh sm" data-a="simReset">Reiniciar todos</button>
+      </div>
+      <div class="sim-tbl-wrap">
+        <table class="sim-tbl">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th class="num">Costo</th>
+              <th class="num">% Simulado</th>
+              <th class="num">Precio Simulado</th>
+              <th class="num">Precio Real (Página)</th>
+              <th class="num">Comparación</th>
+            </tr>
+          </thead>
+          <tbody id="sim-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <!-- TAB 6: REPORTES RÁPIDOS (SOLO ADMIN) -->
@@ -539,7 +597,7 @@ let user=null,role=null,userName='',cats=[],prods=[],ubics=[],stockMap=new Map()
 let activeTab='pos',activeSedeId=null,pq='',pcat='',priceMode='general',vtype='normal';
 let cart=[],discVal=0,discType='$',pays=[{metodo:'efectivo',monto:0,auto:true}];
 let pendQ='',pendSede='all',cRange='today',cSede='all',cVend='mine',cEst='all',rRange='month',abonoVenta=null;
-let invLoc='all',aq='',aCat='',aF='all',editing=null,trfProd=null,editTrfObj=null,trfQ='',btrfMap=new Map(),btrfQ='',pm={g:[],f:[]},rem=[],cv={x:50,y:50},impRows=[];
+let invLoc='all',aq='',aCat='',aF='all',simQ='',simCat='',simGlobal=100,simRound=false,simCustom=new Map(),editing=null,trfProd=null,editTrfObj=null,trfQ='',btrfMap=new Map(),btrfQ='',pm={g:[],f:[]},rem=[],cv={x:50,y:50},impRows=[];
 let rtChannel=null,rtTimer=null;
 
 const isAdmin=()=>role==='admin';
@@ -631,7 +689,7 @@ async function loadAll(silent){
   fillSelects();
   renderPosSedes();
   renderPos();
-  if(isAdmin()){renderInv();loadTransfers();}
+  if(isAdmin()){renderInv();renderSim();loadTransfers();}
   await loadSales(silent);
 }
 async function loadSales(silent){
@@ -658,6 +716,7 @@ function fillSelects(){
   const cOpts='<option value="">Todas las categorías</option>'+cats.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   $('#pcat').innerHTML=cOpts;$('#pcat').value=pcat;
   $('#ac').innerHTML=cOpts;$('#ac').value=aCat;
+  $('#sim-cat').innerHTML=cOpts;$('#sim-cat').value=simCat;
   const sOpts='<option value="all">Todas las sedes</option>'+sedesTodas().map(s=>`<option value="${s.id}">${esc(s.nombre)}</option>`).join('');
   $('#c-sede').innerHTML=sOpts;$('#c-sede').value=cSede;
   $('#pend-sede').innerHTML=sOpts;$('#pend-sede').value=pendSede;
@@ -1211,6 +1270,78 @@ function renderTrfList(){
   </article>`).join(''):'<div class="emp">Aún no hay transferencias registradas.</div>';
 }
 
+/* ===== SIMULADOR DE PRECIOS (SOLO ADMIN) ===== */
+const simPctFor=id=>simCustom.has(id)?simCustom.get(id):simGlobal;
+function simCalc(p,pct){
+  const cost=+p.costo||0;
+  const real=genPrice(p);
+  const rawSim=Math.round(cost*(1+pct/100));
+  const sim=simRound?Math.round(rawSim/5000)*5000:rawSim;
+  const diff=real-sim;
+  const realPct=cost>0?Math.round(((real-cost)/cost)*100):null;
+  const simGan=sim-cost;
+  return {cost,real,rawSim,sim,diff,realPct,simGan};
+}
+function simFiltered(){
+  const t=simQ.trim().toLowerCase();
+  return prods.filter(p=>(!simCat||p.categoria_id===+simCat)&&(!t||(p.nombre+' '+(p.referencia||'')).toLowerCase().includes(t)))
+    .sort((a,b)=>((+b.costo>0)-(+a.costo>0))||a.nombre.localeCompare(b.nombre));
+}
+function renderSimStats(list){
+  const withCost=list.filter(p=>+p.costo>0);
+  let sumRealPct=0,below=0,above=0,diffInv=0;
+  withCost.forEach(p=>{
+    const r=simCalc(p,simPctFor(p.id));
+    sumRealPct+=r.realPct||0;
+    if(r.diff<0)below++;else above++;
+    diffInv+=(r.sim-r.real)*(+p.stock||0);
+  });
+  const avgReal=withCost.length?Math.round(sumRealPct/withCost.length):0;
+  $('#sim-stats').innerHTML=[
+    ['Con costo cargado',`${withCost.length} / ${list.length}`,''],
+    ['Ganancia real prom.',`${avgReal}%`,'g'],
+    ['Debajo del simulado',below,below>0?'d':'ok'],
+    ['Igual o encima',above,'ok'],
+    ['Personalizados',simCustom.size,simCustom.size>0?'w':''],
+    ['Dif. stock (Sim vs Real)',(diffInv>=0?'+':'')+money(diffInv),diffInv>=0?'g':'d']
+  ].map(s=>`<div class="stat ${s[2]}"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
+}
+function simDiffHtml(r){
+  if(r.cost<=0)return '<span class="sim-sub">Sin costo</span>';
+  const cls=r.diff>0?'ok':r.diff<0?'bad':'eq';
+  const sign=r.diff>0?'+':'';
+  return `<span class="sim-diff ${cls}">${sign}${money(r.diff)}</span><span class="sim-sub">${r.diff<0?'Vendes más barato':r.diff>0?'Vendes por encima':'Exacto'}</span>`;
+}
+function renderSim(){
+  if(!isAdmin())return;
+  const list=simFiltered();
+  renderSimStats(list);
+  $('#sim-body').innerHTML=list.length?list.map(p=>{
+    const isCust=simCustom.has(p.id),pct=simPctFor(p.id),r=simCalc(p,pct);
+    return `<tr data-sid="${p.id}" class="${isCust?'custom':''}">
+      <td>
+        <div style="font-weight:600">${esc(p.nombre)}</div>
+        <span class="sim-sub">${p.referencia?`Ref. ${esc(p.referencia)} · `:''}Stock: ${p.stock}</span>
+      </td>
+      <td class="num">${r.cost>0?money(r.cost):'<span style="color:var(--mut)">—</span>'}</td>
+      <td class="num">
+        <div class="sim-pct-wrap">
+          <input type="number" min="0" step="5" class="sim-pct ${isCust?'custom':''}" data-spid="${p.id}" value="${pct}" ${r.cost<=0?'disabled':''}>
+          <span style="color:var(--mut);font-size:.78rem">%</span>
+        </div>
+      </td>
+      <td class="num sim-col-price">
+        ${r.cost>0?`<b style="color:var(--gold)">${money(r.sim)}</b><span class="sim-sub">${simRound&&r.rawSim!==r.sim?`Exacto: ${money(r.rawSim)}`:`Ganas: ${money(r.simGan)}`}</span>`:'<span class="sim-sub">Agrega costo</span>'}
+      </td>
+      <td class="num">
+        <b>${money(r.real)}</b>
+        <span class="sim-sub">${r.realPct!=null?`Real: +${r.realPct}%`:'—'}${onSale(p)?' (rebaja)':''}</span>
+      </td>
+      <td class="num sim-col-diff">${simDiffHtml(r)}</td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="6" class="emp">No hay productos para simular.</td></tr>';
+}
+
 /* ===== TAB 6: REPORTES RÁPIDOS (SOLO ADMIN) ===== */
 function renderReportes(){
   if(!isAdmin())return;
@@ -1555,12 +1686,24 @@ const A={
   theme:()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'),
   logout:async()=>{await sb.auth.signOut();showLogin()},
   tab:d=>{
-    if(['inv','trf','rep','cat'].includes(d.t)&&!isAdmin())return;
+    if(['inv','trf','sim','rep','cat'].includes(d.t)&&!isAdmin())return;
     activeTab=d.t;$$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===d.t));
-    ['pos','pend','caja','inv','trf','rep','cat'].forEach(k=>$('#t-'+k).classList.toggle('hidden',k!==d.t));
+    ['pos','pend','caja','inv','trf','sim','rep','cat'].forEach(k=>$('#t-'+k).classList.toggle('hidden',k!==d.t));
     $('#mbar').classList.toggle('hidden',!cart.length||activeTab!=='pos');
     if(['pend','caja','rep'].includes(d.t))loadSales();
     if(d.t==='trf')loadTransfers();
+    if(d.t==='sim')renderSim();
+  },
+  simPreset:d=>{
+    simGlobal=+d.p;
+    $('#sim-glob').value=simGlobal;
+    $$('#sim-presets .chip').forEach(b=>b.classList.toggle('on',+b.dataset.p===simGlobal));
+    renderSim();
+  },
+  simReset:()=>{
+    simCustom.clear();simGlobal=100;$('#sim-glob').value=100;
+    $$('#sim-presets .chip').forEach(b=>b.classList.toggle('on',+b.dataset.p===100));
+    renderSim();toast('Todos reiniciados al 100%');
   },
   setSede:d=>{
     const id=+d.id;if(id===activeSedeId)return;
@@ -1637,6 +1780,18 @@ document.addEventListener('input',e=>{
   if(e.target.classList.contains('pmon')){const i=+e.target.dataset.pi;pays[i].monto=Math.max(0,+e.target.value||0);pays[i].auto=false;const {tot}=cartTotals(),paid=pays.reduce((s,p)=>s+(+p.monto||0),0),bal=tot-paid;$('#c-paid').textContent=money(paid);$('#c-bal-wrap').innerHTML=bal<0?`Excede: <b class="mono bad">${money(-bal)}</b>`:bal===0?`Saldo: <b class="mono ok">$0 (Pago total)</b>`:`Saldo: <b class="mono w">${money(bal)}</b>`}
   if(e.target.classList.contains('dw-stk'))updDrawerTotal();
   if(e.target.classList.contains('bqin')){const id=+e.target.dataset.bid,av=getStock(id,+$('#btrf-ori').value),v=Math.max(0,Math.min(av,parseInt(e.target.value,10)||0));btrfMap.set(id,v);e.target.closest('.btrf-row').classList.toggle('has',v>0);updateBulkBtn()}
+  if(e.target.classList.contains('sim-pct')){
+    const id=+e.target.dataset.spid,raw=e.target.value.trim();
+    if(raw===''){simCustom.delete(id)}else{simCustom.set(id,Math.max(0,+raw||0))}
+    const p=prods.find(x=>x.id===id);
+    if(p){
+      const isCust=simCustom.has(id),pct=simPctFor(id),r=simCalc(p,pct),tr=e.target.closest('tr');
+      tr.classList.toggle('custom',isCust);e.target.classList.toggle('custom',isCust);
+      tr.querySelector('.sim-col-price').innerHTML=r.cost>0?`<b style="color:var(--gold)">${money(r.sim)}</b><span class="sim-sub">${simRound&&r.rawSim!==r.sim?`Exacto: ${money(r.rawSim)}`:`Ganas: ${money(r.simGan)}`}</span>`:'<span class="sim-sub">Agrega costo</span>';
+      tr.querySelector('.sim-col-diff').innerHTML=simDiffHtml(r);
+      renderSimStats(simFiltered());
+    }
+  }
 });
 document.addEventListener('change',e=>{
   if(e.target.classList.contains('pmet'))pays[+e.target.dataset.pi].metodo=e.target.value;
@@ -1653,6 +1808,10 @@ $('#aq').addEventListener('input',e=>{aq=e.target.value;renderInv()});
 $('#ac').addEventListener('change',e=>{aCat=e.target.value;renderInv()});
 $('#as').addEventListener('change',renderInv);
 $('#trf-q').addEventListener('input',e=>{trfQ=e.target.value;renderTrfList()});
+$('#sim-q').addEventListener('input',e=>{simQ=e.target.value;renderSim()});
+$('#sim-cat').addEventListener('change',e=>{simCat=e.target.value;renderSim()});
+$('#sim-glob').addEventListener('input',e=>{simGlobal=Math.max(0,+e.target.value||0);$$('#sim-presets .chip').forEach(b=>b.classList.toggle('on',+b.dataset.p===simGlobal));renderSim()});
+$('#sim-rnd').addEventListener('change',e=>{simRound=e.target.checked;renderSim()});
 $('#cn').addEventListener('keydown',e=>{if(e.key==='Enter')addCat()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#dw').classList.add('hidden');$('#im').classList.add('hidden');$('#m-abono').classList.add('hidden');$('#m-gasto').classList.add('hidden');$('#m-trf').classList.add('hidden');$('#m-etrf').classList.add('hidden');$('#m-btrf').classList.add('hidden');$('#cart-box').classList.remove('open')}});
 
